@@ -98,7 +98,7 @@ def main():
         package_version=args.version,
         package_version_code=args.version_code,
         runtime_version="AliceHub@609556bc",
-        source_url="https://github.com/PomeloTechLabs/vpAliceHub",
+        source_url="https://github.com/VintagePomelo/vpAliceHub",
         upstream_commit="609556bc530531ebc57c86faf22579b1c8da085c",
         game_signatures=["AliceStart.ini", "AliceStart.CHS", "System40.ini",
                          "System39.ini", "System39.ain", "ADISK.ALD"],
