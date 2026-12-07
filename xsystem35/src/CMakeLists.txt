@@ -29,7 +29,7 @@ target_include_directories(src_lib PRIVATE .)
 
 if (ALICEHUB_IOS)
   add_library(xsystem35 STATIC)
-elseif (ANDROID)
+elseif (ANDROID OR VINTAGE_POMELO)
   add_library(xsystem35 SHARED)
 else()
   add_executable(xsystem35)
@@ -192,6 +192,13 @@ if (EMSCRIPTEN)
     -sEXPORTED_RUNTIME_METHODS=FS,IDBFS,HEAPU8,HEAP16,getValue,addRunDependency,removeRunDependency,stringToUTF8OnStack
     --emit-tsd=xsystem35.d.ts
     )
+
+elseif (VINTAGE_POMELO)
+  target_sources(xsystem35 PRIVATE vintage_pomelo.c alicehub_bridge.c escalayer_modifier.c cJSON.c)
+  set_target_properties(xsystem35 PROPERTIES OUTPUT_NAME alicehub_system35 C_VISIBILITY_PRESET hidden)
+  target_link_options(xsystem35 PRIVATE "LINKER:--exclude-libs,ALL"
+    "LINKER:-Bsymbolic-functions" "LINKER:--no-undefined")
+  install(TARGETS xsystem35 LIBRARY DESTINATION lib)
 
 elseif (ANDROID)
   target_sources(xsystem35 PRIVATE alicehub_bridge.c escalayer_modifier.c cJSON.c)

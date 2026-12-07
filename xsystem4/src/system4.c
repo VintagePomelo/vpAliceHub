@@ -169,7 +169,7 @@ struct config config = {
 	.font_paths = { NULL, NULL },
 };
 
-#if defined(ALICEHUB_IOS) || defined(__SWITCH__)
+#if defined(ALICEHUB_IOS) || defined(__SWITCH__) || defined(VINTAGE_POMELO)
 static void reset_config(void)
 {
 	free(config.game_name);
@@ -1529,7 +1529,9 @@ static void switch_startup_exit(int code)
 }
 #endif
 
-#if defined(ALICEHUB_IOS) || defined(__SWITCH__)
+#if defined(VINTAGE_POMELO)
+int vintage_pomelo_xsystem4_main(int argc, char *argv[])
+#elif defined(ALICEHUB_IOS) || defined(__SWITCH__)
 static int run_xsystem4(int argc, char *argv[])
 #else
 int main(int argc, char *argv[])
@@ -1543,7 +1545,9 @@ int main(int argc, char *argv[])
 	}
 	sdl_main_entered = true;
 #endif
-#ifdef __SWITCH__
+#ifdef VINTAGE_POMELO
+	optind = 0;
+#elif defined(__SWITCH__)
 	sys_error_handler = switch_startup_error;
 	sys_exit_handler = switch_startup_exit;
 #else
@@ -1557,7 +1561,7 @@ int main(int argc, char *argv[])
 			switch_controls_load("xsystem4", game_dir);
 	}
 #endif
-#ifdef HAVE_POSIX_CRASH_HANDLER
+#if defined(HAVE_POSIX_CRASH_HANDLER) && !defined(VINTAGE_POMELO)
 	install_crash_signal_handlers();
 #endif
 #ifdef __ANDROID__
@@ -1743,7 +1747,7 @@ int main(int argc, char *argv[])
 	// NOTE: some command line options are handled here so that they
 	//       will override settings from .xsys4rc files
 	if (font_mincho) {
-#if defined(ALICEHUB_IOS) || defined(__SWITCH__)
+#if defined(ALICEHUB_IOS) || defined(__SWITCH__) || defined(VINTAGE_POMELO)
 		free(config.font_paths[FONT_MINCHO]);
 		config.font_paths[FONT_MINCHO] = xstrdup(font_mincho);
 #else
@@ -1751,7 +1755,7 @@ int main(int argc, char *argv[])
 #endif
 	}
 	if (font_gothic) {
-#if defined(ALICEHUB_IOS) || defined(__SWITCH__)
+#if defined(ALICEHUB_IOS) || defined(__SWITCH__) || defined(VINTAGE_POMELO)
 		free(config.font_paths[FONT_GOTHIC]);
 		config.font_paths[FONT_GOTHIC] = xstrdup(font_gothic);
 #else
@@ -1759,7 +1763,7 @@ int main(int argc, char *argv[])
 #endif
 	}
 	if (font_fnl) {
-#if defined(ALICEHUB_IOS) || defined(__SWITCH__)
+#if defined(ALICEHUB_IOS) || defined(__SWITCH__) || defined(VINTAGE_POMELO)
 		free(config.fnl_path);
 		config.fnl_path = xstrdup(font_fnl);
 #else
@@ -1813,9 +1817,12 @@ int main(int argc, char *argv[])
 	ios_program = ain;
 #endif
 
+#ifdef VINTAGE_POMELO
+	SDL_Log("[AliceHub] Save directory: %s", config.save_dir);
+#endif
 	mkdir_p(config.save_dir);
 	savedir_begin_memory_session();
-#if !defined(__ANDROID__) && !defined(ALICEHUB_IOS)
+#if !defined(__ANDROID__) && !defined(ALICEHUB_IOS) && !defined(VINTAGE_POMELO)
 	static bool mem_cleanup_registered = false;
 	if (!mem_cleanup_registered) {
 		atexit(savedir_cleanup_memory_saves);
@@ -1857,6 +1864,18 @@ int main(int argc, char *argv[])
 	sys_exit(exec_rc);
 #endif
 }
+
+#ifdef VINTAGE_POMELO
+void vintage_pomelo_xsystem4_end_session(void)
+{
+	savedir_cleanup_memory_saves();
+	ini_abort_parse();
+	free(resolved_ain_path);
+	resolved_ain_path = NULL;
+	reset_config();
+	set_utf8_release(false);
+}
+#endif
 
 #ifdef __SWITCH__
 int alicehub_switch_engine_main(int argc, char *argv[])

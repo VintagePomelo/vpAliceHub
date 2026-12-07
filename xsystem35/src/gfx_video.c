@@ -444,14 +444,28 @@ static void window_init(const char *render_driver) {
 	flags |= SDL_WINDOW_FULLSCREEN;
 #endif
 
+#ifdef VINTAGE_POMELO
+	// Request the host's root XComponent and let GLES2 reuse this window.
+	gfx_window = sdl_CreateWindow(title, 1, 1, flags | SDL_WINDOW_OPENGL);
+	if (!gfx_window)
+		sys_error("SDL_CreateWindow failed: %s", SDL_GetError());
+	extern void OHOS_WaitForSurfaceReady(int timeout_ms);
+	OHOS_WaitForSurfaceReady(2000);
+	SDL_PumpEvents();
+#else
 	gfx_window = sdl_CreateWindow(
 		title, SYS35_DEFAULT_WIDTH, SYS35_DEFAULT_HEIGHT, flags);
+#endif
 #if XSYSTEM35_SDL_VERSION == 2
 #ifdef __ANDROID__
 	SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "1");
 #endif
 #endif
 	gfx_renderer = sdl_CreateRenderer(gfx_window);
+#ifdef VINTAGE_POMELO
+	if (!gfx_renderer)
+		sys_error("SDL_CreateRenderer failed: %s", SDL_GetError());
+#endif
 #ifdef ALICEHUB_IOS
 	alicehub_ios_set_background_hook(ios_background_changed);
 	alicehub_ios_set_audio_retry_hook(mixer_retry_audio_device);

@@ -20,10 +20,21 @@ FetchContent_Declare(sdl2_ttf
   SOURCE_SUBDIR unused)
 FetchContent_MakeAvailable(system3_source ymfm sdl2_ttf)
 
-if(NOT TARGET SDL2::SDL2)
-  find_package(SDL2 CONFIG REQUIRED)
+if(VINTAGE_POMELO)
+  add_library(SDL2::SDL2 SHARED IMPORTED)
+  set_target_properties(SDL2::SDL2 PROPERTIES
+    IMPORTED_LOCATION "${VINTAGE_POMELO_SYSROOT}/lib/libSDL2.so"
+    INTERFACE_INCLUDE_DIRECTORIES "${VINTAGE_POMELO_SYSROOT}/include/SDL2")
+  add_library(Freetype::Freetype SHARED IMPORTED)
+  set_target_properties(Freetype::Freetype PROPERTIES
+    IMPORTED_LOCATION "${VINTAGE_POMELO_SYSROOT}/lib/libfreetype.so"
+    INTERFACE_INCLUDE_DIRECTORIES "${VINTAGE_POMELO_SYSROOT}/include/freetype2")
+else()
+  if(NOT TARGET SDL2::SDL2)
+    find_package(SDL2 CONFIG REQUIRED)
+  endif()
+  find_package(Freetype REQUIRED)
 endif()
-find_package(Freetype REQUIRED)
 
 set(src "${system3_source_SOURCE_DIR}/src")
 file(GLOB vm_sources "${src}/sys/*.cpp")
@@ -6387,7 +6398,37 @@ if(NOT NINTENDO_SWITCH AND NOT ALICEHUB_LINUX)
   list(APPEND vm_sources "${CMAKE_CURRENT_BINARY_DIR}/nact_input.cpp")
 endif()
 
-if(ANDROID)
+if(VINTAGE_POMELO)
+  add_library(system3 SHARED "${src}/generic/nact_generic.cpp" vintage_pomelo.cpp)
+  set_target_properties(system3 PROPERTIES OUTPUT_NAME alicehub_system3)
+  target_compile_definitions(system3 PRIVATE VINTAGE_POMELO SDL_MAIN_HANDLED)
+  set(sdlmain_source "${CMAKE_CURRENT_BINARY_DIR}/sdlmain.cpp")
+  set(harmony_main "${patched_sdlmain_cpp}")
+  alicehub_patch_replace(harmony_main
+    [=[640, 400, flags);]=]
+    [=[1, 1, flags | SDL_WINDOW_OPENGL);]=] "System 3 Harmony root XComponent")
+  alicehub_patch_replace(harmony_main
+    [=[	g_window = create_window(config, game_id);]=]
+    [=[	g_window = create_window(config, game_id);
+	if (!g_window)
+		sys_error("SDL_CreateWindow failed: %s", SDL_GetError());
+	OHOS_WaitForSurfaceReady(2000);
+	SDL_PumpEvents();]=] "System 3 Harmony surface readiness")
+  alicehub_patch_replace(harmony_main
+    [=[	SDL_DestroyRenderer(g_renderer);
+	SDL_DestroyWindow(g_window);
+	SDL_Quit();]=]
+    [=[]=] "System 3 Harmony plugin owns SDL teardown")
+  alicehub_patch_replace(harmony_main
+    [=[	SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "system3", buf, g_window);
+	exit(1);]=]
+    [=[	throw System3StartupError{};]=] "System 3 Harmony error unwinding")
+  file(CONFIGURE OUTPUT "${sdlmain_source}" CONTENT "#include \"vintage_pomelo.h\"\nextern \"C\" void OHOS_WaitForSurfaceReady(int);\n${harmony_main}" @ONLY)
+  set_source_files_properties("${sdlmain_source}" PROPERTIES COMPILE_DEFINITIONS "main=vintage_pomelo_system3_main")
+  target_include_directories(system3 PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+  target_link_options(system3 PRIVATE "LINKER:--exclude-libs,ALL"
+    "LINKER:-Bsymbolic-functions" "LINKER:--no-undefined")
+elseif(ANDROID)
   add_library(system3 SHARED)
   target_link_options(system3 PRIVATE "LINKER:-z,max-page-size=16384" "LINKER:--exclude-libs,ALL")
   set(android_nact "${src}/android/nact_android.cpp")

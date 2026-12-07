@@ -168,9 +168,9 @@ void sys_error(char *format, ...) {
 }
 
 void sys_exit(int code) {
-#ifdef ALICEHUB_IOS
-	extern void xsystem35_ios_exit(int code);
-	xsystem35_ios_exit(code);
+#if defined(ALICEHUB_IOS) || defined(VINTAGE_POMELO)
+	extern void xsystem35_embedded_exit(int code);
+	xsystem35_embedded_exit(code);
 #endif
 	sys35_remove();
 	exit(code);

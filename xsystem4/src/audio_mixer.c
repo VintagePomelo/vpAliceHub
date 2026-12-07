@@ -1092,6 +1092,23 @@ void mixer_handle_device_removed(uint32_t dev)
 #endif
 }
 
+#ifdef VINTAGE_POMELO
+void mixer_shutdown(void)
+{
+	if (audio_device) {
+		SDL_CloseAudioDevice(audio_device);
+		audio_device = 0;
+	}
+	for (int i = 0; i < nr_mixers; i++) {
+		free(mixers[i].name);
+		free(mixers[i].children);
+	}
+	free(mixers);
+	mixers = master = NULL;
+	nr_mixers = 0;
+}
+#endif
+
 void mixer_init(void)
 {
 	// initialize mixer naming

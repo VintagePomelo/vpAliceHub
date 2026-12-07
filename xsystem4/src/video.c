@@ -942,7 +942,17 @@ GLuint gfx_load_shader_file(const char *path, GLenum type, const char *defines)
 		read_shader_file(path)
 	};
 	shader = glCreateShader(type);
+#ifdef __OHOS__
+	/* BiSheng's shader compiler expects a contiguous version preamble. */
+	size_t len = strlen(source[0]) + strlen(source[1]) + strlen(source[2]) + 1;
+	GLchar *merged = xmalloc(len);
+	snprintf(merged, len, "%s%s%s", source[0], source[1], source[2]);
+	const GLchar *shader_text = merged;
+	glShaderSource(shader, 1, &shader_text, NULL);
+	free(merged);
+#else
 	glShaderSource(shader, 3, source, NULL);
+#endif
 	glCompileShader(shader);
 	glGetShaderiv(shader, GL_COMPILE_STATUS, &shader_compiled);
 	if (!shader_compiled) {
@@ -1335,11 +1345,22 @@ static void gfx_create_window_and_context(uint32_t window_flags)
 	}
 #endif
 
+	int window_w = config.view_width;
+	int window_h = config.view_height;
+#ifdef VINTAGE_POMELO
+	// A 1x1 request tells the host SDL driver to reuse the root XComponent.
+	window_w = window_h = 1;
+#endif
 	for (;;) {
 		sdl.window = SDL_CreateWindow("XSystem4", SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED,
-				config.view_width, config.view_height, window_flags);
+				window_w, window_h, window_flags);
 		if (sdl.window) {
 			set_window_title();
+#ifdef VINTAGE_POMELO
+			extern void OHOS_WaitForSurfaceReady(int timeout_ms);
+			OHOS_WaitForSurfaceReady(2000);
+			SDL_PumpEvents();
+#endif
 			sdl.gl.context = SDL_GL_CreateContext(sdl.window);
 			if (sdl.gl.context)
 				return;

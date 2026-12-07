@@ -57,7 +57,13 @@ static SDL_RWops *open_switch_shared_font()
 
 SDL_RWops *open_resource(const char *name, const char *type)
 {
-#if defined(__SWITCH__)
+#if defined(VINTAGE_POMELO)
+    if (std::string(type) == "fonts") {
+        if (SDL_RWops *font = SDL_RWFromFile("/system/fonts/NotoSansCJK-Regular.ttc", "rb"))
+            return font;
+    }
+    return SDL_RWFromFile((std::string("system3/") + type + "/" + name).c_str(), "rb");
+#elif defined(__SWITCH__)
     if (SDL_RWops *rw = SDL_RWFromFile((std::string("romfs:/") + type + "/" + name).c_str(), "rb"))
         return rw;
     if (std::string(type) == "fonts") {

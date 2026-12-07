@@ -22,7 +22,7 @@
 /* $Id: xsystem35.c,v 1.77 2003/11/16 15:29:52 chikama Exp $ */
 
 #include "config.h"
-#ifdef ALICEHUB_IOS
+#if defined(ALICEHUB_IOS) || defined(VINTAGE_POMELO)
 #include "escalayer_modifier.h"
 #include "xsystem35_main.h"
 #include <setjmp.h>
@@ -119,13 +119,13 @@ static bool integer_scaling = false;
 /* fullscreen on from command line */
 static bool fs_on;
 
-#ifdef ALICEHUB_IOS
+#if defined(ALICEHUB_IOS) || defined(VINTAGE_POMELO)
 static _Thread_local jmp_buf *exit_target;
 static int exit_code;
 static bool music_started;
 static bool graphics_started;
 
-void xsystem35_ios_exit(int code) {
+void xsystem35_embedded_exit(int code) {
 	if (exit_target) {
 		exit_code = code;
 		longjmp(*exit_target, 1);
@@ -191,7 +191,7 @@ static void sys35_usage(bool verbose) {
 	puts(" -version                : show version");
 	puts(" -h                      : show this message");
 	puts(" --help                  : show this message");
-#ifdef ALICEHUB_IOS
+#if defined(ALICEHUB_IOS) || defined(VINTAGE_POMELO)
 	sys_exit(1);
 #else
 	exit(1);
@@ -207,7 +207,7 @@ static void sys35_init() {
 
 	v_init();
 	
-#ifdef ALICEHUB_IOS
+#if defined(ALICEHUB_IOS) || defined(VINTAGE_POMELO)
 	graphics_started = true;
 #endif
 	ags_init(render_driver);
@@ -360,7 +360,7 @@ static void sys35_ParseOption(int *argc, char **argv) {
 			}
 		} else if (0 == strcmp(argv[i], "-version")) {
 			puts(VERSION);
-#ifdef ALICEHUB_IOS
+#if defined(ALICEHUB_IOS) || defined(VINTAGE_POMELO)
 			sys_exit(0);
 #else
 			exit(0);
@@ -773,7 +773,7 @@ static bool switch_open_game_resources(const char *save_dir)
 }
 #endif
 
-#ifdef ALICEHUB_IOS
+#if defined(ALICEHUB_IOS) || defined(VINTAGE_POMELO)
 static int run_xsystem35(int argc, char **argv) {
 #elif defined(__SWITCH__)
 int alicehub_switch_engine_main(int argc, char **argv) {
@@ -788,7 +788,7 @@ int main(int argc, char **argv) {
 	}
 	sdl_main_entered = true;
 #endif
-#ifdef HAVE_SIGACTION
+#if defined(HAVE_SIGACTION) && !defined(VINTAGE_POMELO)
 	sys_set_signalhandler(SIGINT, SIG_IGN);
 #endif
 #ifdef ALICEHUB_LINUX
@@ -807,8 +807,11 @@ int main(int argc, char **argv) {
 	for (int i = 1; i + 1 < argc; i++) {
 		if (strcmp(argv[i], "-gamedir") == 0 && argv[i + 1] && argv[i + 1][0]) {
 			if (chdir(argv[i + 1]) != 0) {
-#if defined(__SWITCH__) || defined(ALICEHUB_LINUX)
+#if defined(__SWITCH__) || defined(ALICEHUB_LINUX) || defined(VINTAGE_POMELO)
+				WARNING("Cannot open the game folder: %s", argv[i + 1]);
+#if !defined(VINTAGE_POMELO)
 				alicehub_switch_set_launch_error("Cannot open the game folder");
+#endif
 				return 1;
 #else
 				WARNING("Failed to chdir to -gamedir '%s'", argv[i + 1]);
@@ -825,7 +828,7 @@ int main(int argc, char **argv) {
 
 #ifdef __SWITCH__
 	switch_resolve_fonts();
-#elif defined(ALICEHUB_IOS) || defined(ALICEHUB_LINUX)
+#elif defined(ALICEHUB_IOS) || defined(ALICEHUB_LINUX) || defined(VINTAGE_POMELO)
 	const char *gothic = getenv("XSYSTEM35_FONT_GOTHIC");
 	const char *mincho = getenv("XSYSTEM35_FONT_MINCHO");
 	if (gothic && *gothic) fontname_tt[FONT_GOTHIC] = gothic;
@@ -853,11 +856,11 @@ int main(int argc, char **argv) {
 #endif
 	registerGameFiles();
 	
-#ifdef HAVE_SIGACTION
+#if defined(HAVE_SIGACTION) && !defined(VINTAGE_POMELO)
 	init_signalhandler();
 #endif
 
-#ifdef ALICEHUB_IOS
+#if defined(ALICEHUB_IOS) || defined(VINTAGE_POMELO)
 	music_started = true;
 #endif
 	mus_init(audio_buffer_size);
@@ -899,14 +902,14 @@ int main(int argc, char **argv) {
 		sys_reset();
 	}
 
-#ifndef ALICEHUB_IOS
+#if !defined(ALICEHUB_IOS) && !defined(VINTAGE_POMELO)
 	sys35_remove();
 #endif
 	
 	return 0;
 }
 
-#ifdef ALICEHUB_IOS
+#if defined(ALICEHUB_IOS) || defined(VINTAGE_POMELO)
 int xsystem35_main(int argc, char **argv) {
 #ifdef HAVE_SIGACTION
 	quit_requested = 0;

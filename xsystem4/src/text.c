@@ -220,6 +220,17 @@ static struct font *load_font(enum font_face type)
 			return font;
 #endif
 	}
+#ifdef __OHOS__
+	const char *const system_fonts[] = {
+		"/system/fonts/HarmonyOS_Sans_SC.ttf",
+		"/system/fonts/NotoSansCJK-Regular.ttc",
+	};
+	for (size_t i = 0; i < sizeof(system_fonts) / sizeof(system_fonts[0]); i++) {
+		font = ft_font_load(system_fonts[i]);
+		if (font)
+			return font;
+	}
+#endif
 	// installed / relocatable / local default font
 	if ((font = load_bundled_font(local_font_paths[type]))) {
 #ifdef ALICEHUB_LINUX

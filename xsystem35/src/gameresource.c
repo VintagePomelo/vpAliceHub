@@ -65,7 +65,7 @@ static void storeSaveName(GameResource *gr, int no, char *src) {
 	if (path) free(path);
 }
 
-#if defined(ALICEHUB_IOS) || defined(__SWITCH__)
+#if defined(ALICEHUB_IOS) || defined(__SWITCH__) || defined(VINTAGE_POMELO)
 void freeGameResource(GameResource *gr) {
 	for (int type = 0; type < DRIFILETYPEMAX; type++)
 		for (int i = 0; i < gr->cnt[type]; i++)

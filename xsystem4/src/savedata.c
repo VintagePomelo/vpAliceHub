@@ -648,6 +648,14 @@ static bool save_cjk_match_impl(const char *a, const char *b, bool canonicalize)
 		|| (ag && bs && !strcmp(ag, bs))
 		|| (as && bs && !strcmp(as, bs))
 		|| (ag && bg && !strcmp(ag, bg));
+#ifdef VINTAGE_POMELO
+	// Previous VintagePomelo builds wrote UTF-8 keys and symbol names.
+	// A strict conversion of the AIN bytes must reproduce the stored name.
+	match = match || (!canonicalize &&
+		((as && !strcmp(as, b)) || (ag && !strcmp(ag, b)) ||
+		 (bs && !strcmp(bs, a)) || (bg && !strcmp(bg, a))));
+#endif
+
 
 	if (as != as_buf)
 		free(as);
