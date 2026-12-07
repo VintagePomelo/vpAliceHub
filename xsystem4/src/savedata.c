@@ -641,21 +641,29 @@ static bool save_cjk_match_impl(const char *a, const char *b, bool canonicalize)
 
 	char as_buf[512], ag_buf[512], bs_buf[512], bg_buf[512];
 	char *as = NULL, *ag = NULL, *bs = NULL, *bg = NULL;
-	decode_cjk_forms_buf(a, canonicalize, as_buf, sizeof(as_buf), &as, ag_buf, sizeof(ag_buf), &ag);
-	decode_cjk_forms_buf(b, canonicalize, bs_buf, sizeof(bs_buf), &bs, bg_buf, sizeof(bg_buf), &bg);
+	decode_cjk_forms_buf(a, false, as_buf, sizeof(as_buf), &as, ag_buf, sizeof(ag_buf), &ag);
+	decode_cjk_forms_buf(b, false, bs_buf, sizeof(bs_buf), &bs, bg_buf, sizeof(bg_buf), &bg);
 
 	bool match = (as && bg && !strcmp(as, bg))
 		|| (ag && bs && !strcmp(ag, bs))
 		|| (as && bs && !strcmp(as, bs))
 		|| (ag && bg && !strcmp(ag, bg));
 #ifdef VINTAGE_POMELO
-	// Previous VintagePomelo builds wrote UTF-8 keys and symbol names.
-	// A strict conversion of the AIN bytes must reproduce the stored name.
-	match = match || (!canonicalize &&
-		((as && !strcmp(as, b)) || (ag && !strcmp(ag, b)) ||
-		 (bs && !strcmp(bs, a)) || (bg && !strcmp(bg, a))));
+	// The previous engine kept AIN keys and VM symbols in UTF-8.
+	// Require a strict conversion to reproduce the original bytes.
+	match = match || (as && !strcmp(as, b)) || (ag && !strcmp(ag, b))
+		|| (bs && !strcmp(bs, a)) || (bg && !strcmp(bg, a));
 #endif
-
+	if (!match && canonicalize) {
+		if (as) canon_kanji_utf8_inplace(as);
+		if (ag) canon_kanji_utf8_inplace(ag);
+		if (bs) canon_kanji_utf8_inplace(bs);
+		if (bg) canon_kanji_utf8_inplace(bg);
+		match = (as && bg && !strcmp(as, bg))
+			|| (ag && bs && !strcmp(ag, bs))
+			|| (as && bs && !strcmp(as, bs))
+			|| (ag && bg && !strcmp(ag, bg));
+	}
 
 	if (as != as_buf)
 		free(as);
